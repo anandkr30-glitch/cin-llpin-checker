@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CIN &amp; LLPIN Checker — Format Verification for India</title>
+    <meta
+      name="description"
+      content="Client-side format checker for Indian CIN (21-character) and LLPIN (AAA-1234) identifiers. Built for chartered accountants, lawyers, and business owners."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to checker</a>
+
+    <header class="site-header">
+      <div class="header-inner">
+        <div class="brand-row">
+          <div class="brand-mark" aria-hidden="true">§</div>
+          <div>
+            <p class="eyebrow">Client-Side Format Checker · Runs Locally in Your Browser</p>
+            <h1>CIN &amp; LLPIN Checker</h1>
+          </div>
+        </div>
+        <p class="subtitle">
+          Paste Indian company (CIN) and LLP (LLPIN) numbers — one per line — to inspect format,
+          listing status, state/RoC code, incorporation year, and company type.
+        </p>
+        <p class="disclaimer-banner" role="note">
+          <span class="disclaimer-tag">Format only</span>
+          <span>
+            A matching format does <strong>not</strong> prove that a company or LLP exists, is
+            active, or is registered with the MCA. Always verify on the official MCA portal.
+          </span>
+        </p>
+      </div>
+    </header>
+
+    <main id="main-content" class="container">
+      <!-- Interactive sample CIN anatomy strip -->
+      <section class="card anatomy-card spotlight-card" aria-labelledby="anatomy-heading">
+        <div class="anatomy-head">
+          <div>
+            <h2 id="anatomy-heading">Anatomy of a 21-character CIN</h2>
+            <p class="muted-text">
+              Tap, hover, or click any segment to inspect it. LLPINs (like
+              <code>AAA-1234</code>) are sequential and do not encode state, year, or type.
+            </p>
+          </div>
+          <span class="anatomy-note">Example: Reliance Industries Ltd.</span>
+        </div>
+
+        <div
+          class="segment-strip"
+          role="group"
+          aria-label="Tappable CIN segments for L17110MH1973PLC019786"
+        >
+          <span class="seg-indicator" id="seg-indicator" aria-hidden="true"></span>
+          <button
+            type="button"
+            class="seg-btn is-active"
+            data-segment="listing"
+            aria-expanded="true"
+            aria-controls="anatomy-detail"
+          >
+            <span class="seg-pos">Pos. 1</span>
+            <span class="seg-val mono">L</span>
+            <span class="seg-name">Listing</span>
+          </button>
+          <button
+            type="button"
+            class="seg-btn"
+            data-segment="industry"
+            aria-expanded="false"
+            aria-controls="anatomy-detail"
+          >
+            <span class="seg-pos">Pos. 2–6</span>
+            <span class="seg-val mono">17110</span>
+            <span class="seg-name">Industry</span>
+          </button>
+          <button
+            type="button"
+            class="seg-btn"
+            data-segment="state"
+            aria-expanded="false"
+            aria-controls="anatomy-detail"
+          >
+            <span class="seg-pos">Pos. 7–8</span>
+            <span class="seg-val mono">MH</span>
+            <span class="seg-name">State / RoC</span>
+          </button>
+          <button
+            type="button"
+            class="seg-btn"
+            data-segment="year"
+            aria-expanded="false"
+            aria-controls="anatomy-detail"
+          >
+            <span class="seg-pos">Pos. 9–12</span>
+            <span class="seg-val mono">1973</span>
+            <span class="seg-name">Year</span>
+          </button>
+          <button
+            type="button"
+            class="seg-btn"
+            data-segment="type"
+            aria-expanded="false"
+            aria-controls="anatomy-detail"
+          >
+            <span class="seg-pos">Pos. 13–15</span>
+            <span class="seg-val mono">PLC</span>
+            <span class="seg-name">Company Type</span>
+          </button>
+          <button
+            type="button"
+            class="seg-btn"
+            data-segment="serial"
+            aria-expanded="false"
+            aria-controls="anatomy-detail"
+          >
+            <span class="seg-pos">Pos. 16–21</span>
+            <span class="seg-val mono">019786</span>
+            <span class="seg-name">RoC Serial</span>
+          </button>
+        </div>
+
+        <div id="anatomy-detail" class="anatomy-detail"></div>
+      </section>
+
+      <!-- Input form -->
+      <section class="card input-card spotlight-card" aria-labelledby="input-heading">
+        <div class="input-label-row">
+          <label id="input-heading" for="id-input">Paste CINs or LLPINs (one per line)</label>
+          <span id="line-counter" class="line-counter mono">0 lines</span>
+        </div>
+
+        <textarea
+          id="id-input"
+          class="id-textarea mono"
+          rows="4"
+          spellcheck="false"
+          autocomplete="off"
+          autocapitalize="characters"
+          placeholder="L17110MH1973PLC019786&#10;L17111TZ1994PLC004797&#10;AAA-1234"
+          aria-describedby="input-help input-error"
+        ></textarea>
+
+        <p id="input-error" class="input-error" role="alert" hidden></p>
+
+        <p id="input-help" class="input-help">
+          Blank lines are skipped. Case, surrounding spaces, and tabs are normalised. Press
+          <kbd>Ctrl</kbd>+<kbd>Enter</kbd> (or <kbd>⌘</kbd>+<kbd>Enter</kbd>) to check.
+        </p>
+
+        <div class="input-actions">
+          <button type="button" id="check-btn" class="btn btn-primary">Check formats</button>
+          <button type="button" id="sample-btn" class="btn btn-secondary">
+            Try sample batch
+          </button>
+          <button type="button" id="clear-btn" class="btn btn-ghost">Clear</button>
+          <span class="privacy-note">No data leaves your device.</span>
+        </div>
+      </section>
+
+      <!-- Empty state (visible before checking) -->
+      <section id="empty-state" class="card empty-state" aria-labelledby="empty-heading">
+        <div class="empty-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" />
+            <rect x="9" y="3" width="6" height="4" rx="1" />
+            <path d="M9 12h6M9 16h4" />
+          </svg>
+        </div>
+        <h2 id="empty-heading">Paste a list to begin</h2>
+        <p class="muted-text">
+          You’ll get a line-by-line report showing whether each CIN or LLPIN matches known format
+          patterns, which characters are wrong when it doesn’t, and warnings for unusual
+          combinations such as <code>L</code> with <code>PTC</code> or a missing LLPIN hyphen.
+        </p>
+        <ul class="empty-features">
+          <li>Includes all 47 verified state &amp; RoC codes (incl. Feb 2026 RoCs)</li>
+          <li>Flags <code>CG</code> → <code>CT</code> and letter <code>O</code> → digit <code>0</code></li>
+          <li>Marks duplicates and stays fast with 1,000+ lines</li>
+        </ul>
+        <button type="button" id="empty-sample-btn" class="btn btn-primary">
+          Try sample batch
+        </button>
+      </section>
+
+      <!-- Results section (hidden until checked) -->
+      <section id="results-section" class="results-section" aria-live="polite" hidden>
+        <div class="summary-grid" role="region" aria-label="Summary counts">
+          <div class="stat-card">
+            <span class="stat-label">Total checked</span>
+            <span id="stat-total" class="stat-value mono">0</span>
+            <span id="stat-entities" class="stat-sub">0 companies · 0 LLPs</span>
+          </div>
+          <div class="stat-card stat-valid">
+            <span class="stat-label">
+              <span class="status-glyph" aria-hidden="true">✓</span> Matches format
+            </span>
+            <span id="stat-valid" class="stat-value mono">0</span>
+            <span id="stat-warnings" class="stat-sub">0 with warnings</span>
+          </div>
+          <div class="stat-card stat-invalid">
+            <span class="stat-label">
+              <span class="status-glyph" aria-hidden="true">✕</span> Does not match
+            </span>
+            <span id="stat-invalid" class="stat-value mono">0</span>
+            <span id="stat-duplicates" class="stat-sub">0 duplicates</span>
+          </div>
+        </div>
+
+        <div class="card results-card spotlight-card">
+          <div class="sweep-track" aria-hidden="true">
+            <div id="sweep-bar" class="sweep-bar"></div>
+          </div>
+          <div class="toolbar">
+            <div class="tabs" role="tablist" aria-label="Filter results">
+              <span class="tab-indicator" id="tab-indicator" aria-hidden="true"></span>
+              <button
+                type="button"
+                role="tab"
+                id="tab-all"
+                class="tab-btn is-active"
+                data-filter="all"
+                aria-selected="true"
+              >
+                All <span id="tab-count-all" class="tab-count mono">0</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                id="tab-valid"
+                class="tab-btn"
+                data-filter="valid"
+                aria-selected="false"
+              >
+                <span aria-hidden="true">✓</span> Valid
+                <span id="tab-count-valid" class="tab-count mono">0</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                id="tab-invalid"
+                class="tab-btn"
+                data-filter="invalid"
+                aria-selected="false"
+              >
+                <span aria-hidden="true">✕</span> Invalid
+                <span id="tab-count-invalid" class="tab-count mono">0</span>
+              </button>
+            </div>
+
+            <div class="export-controls">
+              <div class="export-buttons">
+                <button type="button" id="copy-btn" class="btn btn-secondary btn-sm">Copy</button>
+                <button type="button" id="export-btn" class="btn btn-secondary btn-sm">
+                  Export CSV
+                </button>
+              </div>
+              <p id="export-scope" class="export-scope" aria-live="polite"></p>
+            </div>
+          </div>
+
+          <p class="results-note">
+            Showing format-pattern results only — a match does not verify that an entity exists or
+            is active. Select <strong>Details</strong> on any row to inspect every segment.
+          </p>
+
+          <div id="filter-empty" class="filter-empty" hidden>
+            <p>No rows match the selected filter.</p>
+          </div>
+
+          <div class="table-wrap">
+            <table class="results-table" aria-label="CIN and LLPIN format results">
+              <thead>
+                <tr>
+                  <th scope="col" class="col-line">Line</th>
+                  <th scope="col" class="col-id">Identifier</th>
+                  <th scope="col" class="col-status">Status</th>
+                  <th scope="col" class="col-entity">Entity</th>
+                  <th scope="col" class="col-listed">Listed</th>
+                  <th scope="col" class="col-state">State / RoC</th>
+                  <th scope="col" class="col-year">Year</th>
+                  <th scope="col" class="col-type">Company type</th>
+                  <th scope="col" class="col-action"><span class="sr-only">Details</span></th>
+                </tr>
+              </thead>
+              <tbody id="results-body"></tbody>
+            </table>
+          </div>
+
+          <div id="batch-footer" class="batch-footer" hidden>
+            <p id="batch-status" class="muted-text mono"></p>
+            <div class="batch-buttons">
+              <button type="button" id="load-more-btn" class="btn btn-secondary btn-sm">
+                Show 100 more
+              </button>
+              <button type="button" id="show-all-btn" class="btn btn-ghost btn-sm">
+                Show all remaining
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="footer-inner">
+        <p>
+          <strong>Disclaimer:</strong> This tool checks identifier format against publicly
+          documented patterns only. It does not connect to MCA21 and does not prove that any
+          company or LLP exists, is active, or is free of regulatory action.
+        </p>
+        <p class="footer-meta">
+          Pure HTML, CSS, and vanilla JavaScript · Zero packages · All checks run locally.
+        </p>
+      </div>
+    </footer>
+
+    <script src="parser.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
