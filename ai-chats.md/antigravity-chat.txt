@@ -1,0 +1,584 @@
+Conversation Log
+I need to build a simple web page for a take-home assignment from FileSure
+(filesure.in): a CIN and LLPIN checker for Indian CAs, lawyers and business
+owners.
+
+Users paste a list of CINs (21 characters, like L17110MH1973PLC019786) and
+LLPINs (like AAA-1234), one per line, and get back for each:
+- Valid or not (if not, the exact reason and which characters are wrong)
+- Company or LLP
+- Listed or unlisted
+- State
+- Year of incorporation
+- Company type (Private, Public, One Person Company, Government, etc.)
+Show "not applicable" where a field doesn't exist, such as state for an LLPIN.
+
+Design counts as much as code:
+- A first-time visitor should understand it without instructions
+- Works well on phone and laptop
+- Clear empty state with a "Try an example" button
+- A summary of valid and invalid counts, and stays usable with 1,000 lines
+- Don't rely on colour alone to show errors
+
+Constraints: purely client-side, HTML, CSS and vanilla JavaScript, no backend
+or packages, hosted on Vercel or GitHub Pages. Parsing logic goes in its own
+file with no DOM code, plus a small test file. Keep the code simple enough for
+me to explain.
+
+Accuracy: research the formats and cite sources. Don't guess state or
+company-type codes. Tell me what you're unsure about. A correct format doesn't
+prove a company exists, so the page must not claim that.
+
+Before writing any code, show me the format rules, the file structure and your
+plan, then wait for my approval.
+
+Here are the researched format rules (with sources and uncertainties), the proposed file structure, and the build plan. I haven’t written any code yet—let me know once you’re happy with this or want any changes.
+
+1. Format Rules & Sources
+
+Important accuracy note: Passing these checks only proves the format is valid under MCA rules—it does not confirm that the company or LLP exists, is active, or hasn’t been struck off. The page will state this clearly in both the header/footer area and the result summary.
+
+A. CIN (Corporate Identification Number) — 21 characters
+
+Format: [Listing: 1][NIC Industry: 5][State: 2][Year: 4][Company Type: 3][RoC Serial: 6]
+Example: L17110MH1973PLC019786 (Reliance Industries Limited)
+
+Positions (1-indexed)	Field	Rule
+1	Listing status	L (Listed) or U (Unlisted)
+2–6	Industry code (NIC)	5 ASCII digits (0–9). Not checked against a single NIC table because MCA froze older codes under NIC-1987 / 1998 / 2004 / 2008 depending on incorporation year.
+7–8	State / UT code	2-letter MCA/RoC jurisdiction code (table below)
+9–12	Year of incorporation	4 digits from 1850 (first Indian Joint Stock Companies Act) through the current year (new Date().getFullYear())
+13–15	Company type	3-letter MCA classification code (table below)
+16–21	Registration serial no.	6 ASCII digits (0–9) assigned sequentially by the RoC
+
+State / UT Codes (positions 7–8):
+
+Code	State / UT	Notes
+AN	Andaman and Nicobar Islands	
+AP	Andhra Pradesh	Pre-2014 united AP companies also use AP
+AR	Arunachal Pradesh	
+AS	Assam	
+BR	Bihar	
+CH	Chandigarh	
+CT	Chhattisgarh	See uncertainty below vs CG
+DD	Daman and Diu	Pre-2020 UT merger code (still in legacy CINs)
+DL	Delhi	
+DN	Dadra and Nagar Haveli	Pre-2020 UT merger code (still in legacy CINs)
+GA	Goa	
+GJ	Gujarat	
+HP	Himachal Pradesh	
+HR	Haryana	
+JH	Jharkhand	
+JK	Jammu and Kashmir	Older Ladakh entities may also carry JK
+KA	Karnataka	
+KL	Kerala	
+LD	Lakshadweep	
+LH	Ladakh	Post-2019 UT code (verified in ZaubaCorp records)
+MH	Maharashtra	
+ML	Meghalaya	
+MN	Manipur	
+MP	Madhya Pradesh	
+MZ	Mizoram	
+NL	Nagaland	
+OD / OR	Odisha	OR = legacy (Orissa), OD = newer registrations
+PB	Punjab	
+PN	Maharashtra (RoC Pune)	Legacy/sub-jurisdiction code alongside MH (confirm below)
+PY	Puducherry	
+RJ	Rajasthan	
+SK	Sikkim	
+TG / TS	Telangana	Both appear in MCA/registry data (see uncertainty below)
+TN	Tamil Nadu	
+TR	Tripura	
+UP	Uttar Pradesh	
+UR / UT	Uttarakhand	UR = legacy, UT = current
+WB	West Bengal	
+
+Company Type Codes (positions 13–15):
+
+Code	Meaning
+PTC	Private Limited Company (limited by shares)
+PLC	Public Limited Company (limited by shares)
+OPC	One Person Company
+NPL	Not-for-Profit Company (Section 8 under 2013 Act; formerly Section 25 under 1956 Act)
+GOI	Government of India Company (Central Govt.)
+SGC	State Government Company
+FTC	Subsidiary of a Foreign Company (Private Limited)
+FLC	Financial Lease Company (Public Limited)
+GAP	General Association — Public
+GAT	General Association — Private
+ULL	Public Limited Company with Unlimited Liability
+ULT	Private Company with Unlimited Liability
+B. LLPIN (Limited Liability Partnership Identification Number) — 8 chars (AAA-1234)
+
+Format: [3 uppercase letters A–Z]-[4 digits 0–9]
+Example: AAA-1234
+
+The letters and digits are sequential/system-assigned and do not encode listing status, state, year, or industry.
+Therefore, for a valid LLPIN, the checker displays:
+Entity: LLP
+Listed / Unlisted: Not applicable
+State: Not applicable
+Year of incorporation: Not applicable
+Company type: Not applicable
+C. Sources Cited
+FIU-IND — FINGate 2.0 Module Reports User Manual (fiuindia.gov.in): defines FLC, FTC, GAP, GAT, GOI, SGC, NPL, ULL, ULT.
+Company law history (taxguru.in, indiankanoon.org): Joint Stock Companies Act, 1850 (earliest statutory registration) and 1857 (limited liability).
+CIN / RoC state code references & legacy mappings: ddvat.gov.in, falconebiz.com, companysregistration.com, cspratik.com, thinkbizfilings.com (Telangana TG/TS 2014 & 2024 transition), and zaubacorp.com (real-world records such as Reliance L17110MH1973PLC019786 and Ladakh LH entries).
+NIC versions in CINs: falconebiz.com, mybillbook.in (NIC-1987/1998/2004/2008).
+LLPIN & FLLPIN format: refogo.com, indiafilings.com, fiuindia.gov.in, cspratik.com.
+2. What I’m Unsure About (and Proposed Defaults)
+
+I want to flag these rather than guess silently:
+
+Chhattisgarh (CT vs CG) & unverified blog codes: Multiple sources confirm CT for Chhattisgarh, while a few generic lists write CG. Other blogs also list MR, ME, TZ, PO, LA, and MI, which I could not verify against real MCA/registry records. Proposal: include CT (and exclude unverified codes) — let me know if you want CG included or flagged as a note.
+RoC Pune (PN): Listed by several MCA trackers as a legacy Maharashtra sub-jurisdiction code alongside MH. Proposal: include PN and label it Maharashtra (RoC Pune).
+Telangana (TG vs TS): Sources disagree on which code is “historical” vs “current” across 2014–2024. Proposal: accept both and display Telangana (without guessing which one is deprecated).
+Rare/unknown company type codes: I haven’t pulled the full official MCA master dump, so I can’t guarantee there are no obscure legacy codes beyond the 12 above (for example, one GitHub regex mentions LLC). Also, Nidhi companies are commonly given PTC (not a separate code). Proposal: validate strictly against the 12 sourced codes and highlight exact positions 13–15 if unrecognised.
+Pre-2014 OPC: Unsure whether a pre-2014 private company converting to an OPC keeps its original incorporation year. Proposal: don’t reject OPC with year < 2014.
+All-zero NIC (00000) or serial (000000): Unsure whether MCA ever issues all-zeros. Proposal: accept any [0-9]{5} / [0-9]{6}.
+LLPIN without hyphen (AAA1234): Proposal: treat missing hyphen as invalid with the exact message Missing hyphen after the 3rd character (expected format: AAA-1234).
+Foreign entity IDs (FCRN / FLLPIN starting with F + digits): Proposal: mark as invalid with a helpful note (Looks like a Foreign Company/LLP ID, which this checker does not validate) instead of a generic length error.
+3. File Structure
+text
+filesure/
+├── index.html   # Page markup, empty state, summary bar, filter tabs, results table
+├── styles.css   # Mobile-first responsive layout, accessible non-colour error cues
+├── parser.js    # Pure parsing & validation module (zero DOM code; works in browser & Node)
+├── app.js       # DOM wiring, "Try an example", filtering, fast batched rendering for 1,000+ lines
+├── tests.js     # Standalone Node test suite using built-in `assert` (no packages)
+└── README.md    # Overview, format sources, uncertainties, how to run tests & deploy
+
+No build tools, no npm packages, no backend — ready to drop directly onto Vercel or GitHub Pages.
+
+4. Design & Implementation Plan
+
+Pure parser (parser.js):
+
+Export parseLine(raw), parseList(text), STATE_CODES, and COMPANY_TYPES (global window.CinChecker in browser + module.exports in Node).
+Trim surrounding whitespace and uppercase input before validating (preserving the trimmed input string for character highlighting).
+Return structured result objects: { input, valid, entity, listed, state, year, companyType, errors: [{ start, end, field, message }] }.
+For invalid lines, collect all wrong fields (not just the first error) so users see every bad segment and exact character range (e.g., chars 7–8: "ZZ").
+Include a clear routing heuristic: 8 chars with hyphen (or 7 chars like AAA1234) → LLPIN rules; starts with F + digits → foreign ID note; everything else → CIN rules (reporting exact length mismatch if not 21 chars, plus field-level issues when length is 21).
+Ignore blank lines cleanly.
+
+Interface & UX (index.html + styles.css):
+
+Self-explanatory hero & input: Clean title (CIN & LLPIN Checker), one-line subtitle explaining what gets parsed, visible format preview (L17110MH1973PLC019786 / AAA-1234), and a prominent disclaimer that valid format ≠ verified active company on MCA.
+Empty state with "Try an example" button: Loads a curated mix of real/realistic valid CINs (listed, unlisted, OPC, Govt, Section 8, legacy OR/UR/TS/TG), a valid LLPIN, and several realistic invalid examples (bad state code, future year, missing hyphen, wrong length, unknown company type) so a first-time visitor understands the tool in one click.
+Accessible, non-colour error cues:
+Status column uses both icon + label (✓ Valid / ✕ Invalid).
+Invalid inputs render the code in monospace with wavy/thick underline + caret/bracket segment markers and explicit position text (e.g., pos 7–8: "XX"), so errors are clear even in greyscale or with a screen reader.
+Summary & filtering: Shows total checked, valid count, invalid count, companies vs LLPs (plus duplicate count note), and quick filter pills (All / Valid / Invalid).
+1,000-line performance: Batch DOM updates via DocumentFragment with a simple "Show 100 / Load more" toggle (or paginated view) so 1,000+ pasted lines parse in a few milliseconds and stay snappy to scroll on phones.
+Responsive layout: Clean data table on laptop; stacked labelled cards on narrow phone viewports so there’s no awkward horizontal scrolling.
+
+Tests (tests.js):
+
+Run with node tests.js (zero dependencies).
+Cover valid CINs (listed, unlisted, all 12 company types, legacy state codes, 1850 boundary, current year), valid LLPINs (lowercase + whitespace), invalid cases (every CIN slot individually, multiple simultaneous errors, future year, < 1850, missing hyphen in LLPIN, foreign F... ID, wrong lengths), blank lines, and a 1,000-line batch benchmark.
+
+Verification:
+
+Run node tests.js and visually verify layout & behaviour in browser (empty state, example load, mobile vs desktop width, 1,000-line paste, greyscale readability of errors).
+Ready to proceed?
+
+Let me know if you approve this plan, and whether you'd like to change any of the proposed defaults in Section 2 (especially CG, PN, missing-hyphen LLPINs, or foreign F... IDs). Once you confirm, I’ll build all files and run the tests.
+
+Good plan, but don't build it yet. I checked it and found problems.
+
+1. TZ (Coimbatore) is missing. L17111TZ1994PLC004797 is a real CIN that your
+   rules would reject.
+2. You left out MR and ME and never listed DC, UW and WR, the codes for the
+   new ROCs from 16 February 2026. Verify them and find a real CIN for each.
+3. Recheck the whole state list for other gaps. Give a table with one working
+   link per code, and mark any code you only saw on a blog.
+
+Decisions:
+- CG: invalid, and suggest CT
+- TG/TS, OR/OD, UR/UT: accept both
+- PN: accept if you can show a real CIN
+- AAA1234: accept with a warning and show AAA-1234
+- F... foreign IDs: your proposal is fine
+- L with PTC or OPC: valid format, but show a warning
+- Duplicates: validate and mark "duplicate of line N"
+- Don't say "valid under MCA rules". Say the format matches known patterns.
+
+Build only parser.js and tests.js first. Include the TZ CIN above as a test,
+run the tests and show me the output. No UI yet.
+
+Good catch — I had missed TZ, PN, MR, ME, and the 5 new RoC codes effective 16 February 2026 (DC, ME, MR, UW, WR under MCA notification S.O. 4850(E), effective date amended via S.O. 6112(E) / S.O. 6115(E)). I also verified DD is still issued in 2026 alongside DN.
+
+Every accepted code below (47 total) is now backed by a real company CIN from ZaubaCorp, FalconEbiz, or FileSure — none are blog-only guesses.
+
+Link note: The web search tool returns grounding redirect links (vertexaisearch.cloud.google.com/grounding-api-redirect/...) rather than exposing the direct destination slugs; I have used the exact returned links rather than guessing URLs.
+
+1. Verified 47 State / UT / RoC Codes
+Code	State / UT	RoC Office / Notes	Real Verified CIN	Source Link
+AN	Andaman and Nicobar Islands	RoC Andaman	U41001AN2026PTC006265	FalconEbiz
+AP	Andhra Pradesh	RoC Vijayawada	U70100AP2017SGC107091	ZaubaCorp
+AR	Arunachal Pradesh	RoC Shillong	U46209AR2026PTC014497	FalconEbiz
+AS	Assam	RoC Guwahati	U45309AS2016SGC017403	ZaubaCorp
+BR	Bihar	RoC Patna	U62011BR2026PTC086503	FalconEbiz
+CH	Chandigarh	RoC Chandigarh	U34300CH1996PTC017873	ZaubaCorp
+CT	Chhattisgarh	RoC Chhattisgarh	U71200CT2026PTC021728	FalconEbiz
+DC	Delhi	RoC Delhi-II (from 16 Feb 2026)	U63999DC2026PTC471952	ZaubaCorp
+DD	Daman and Diu	RoC Ahmedabad (still used in 2026)	U22201DD2026PTC010112	ZaubaCorp
+DL	Delhi	RoC Delhi-I / legacy Delhi	U74900DL2015PTC286208	ZaubaCorp
+DN	Dadra and Nagar Haveli	RoC Ahmedabad	U85410DN2026NPL005883	FalconEbiz
+GA	Goa	RoC Goa	L23109GA1967PLC000076	ZaubaCorp
+GJ	Gujarat	RoC Ahmedabad	U24205GJ2026PTC187830	FalconEbiz
+HP	Himachal Pradesh	RoC Himachal Pradesh	U61201HP2012PTC000303	ZaubaCorp
+HR	Haryana	RoC Haryana (split Feb 2026; kept HR)	U86100HR2026PTC154223	FalconEbiz
+JH	Jharkhand	RoC Ranchi	U86900JH2026PTC028805	FalconEbiz
+JK	Jammu and Kashmir	RoC Jammu	L65110JK1938SGC000048	ZaubaCorp
+KA	Karnataka	RoC Bangalore	L85110KA1981PLC013115	ZaubaCorp
+KL	Kerala	RoC Ernakulam	U28195KL2026PLC109108	FalconEbiz
+LD	Lakshadweep	RoC Ernakulam	U85300LD2020NPL024320	FalconEbiz
+LH	Ladakh	RoC Jammu / Ladakh	U52100LH2020PTC011254	FalconEbiz
+ME	Maharashtra	RoC Nagpur (from 16 Feb 2026)	U88900ME2026NPL476174	FalconEbiz
+MH	Maharashtra	RoC Mumbai-I / legacy	U62013MH2023PTC411571	FileSure
+ML	Meghalaya	RoC Shillong	U22121ML2002PTC006922	ZaubaCorp
+MN	Manipur	RoC Shillong	U45309MN2016SGC013502	ZaubaCorp
+MP	Madhya Pradesh	RoC Gwalior	U46201MP2026PTC089022	FalconEbiz
+MR	Maharashtra	RoC Mumbai-II (from 16 Feb 2026)	U20299MR2026PTC477180	ZaubaCorp
+MZ	Mizoram	RoC Shillong	U86909MZ2026NPL013864	FalconEbiz
+NL	Nagaland	RoC Shillong	U93090NL2017SGC013423	ZaubaCorp
+OD	Odisha	RoC Cuttack	U46596OD2026PTC056691	FalconEbiz
+OR	Odisha	RoC Cuttack (legacy code)	U74999OR2012PTC015799	ZaubaCorp
+PB	Punjab	RoC Chandigarh	U74999PB2016SGC045254	ZaubaCorp
+PN	Maharashtra	RoC Pune	U67190PN2021PTC206097	ZaubaCorp
+PY	Puducherry	RoC Puducherry	U29101PY2026PTC009904	FalconEbiz
+RJ	Rajasthan	RoC Jaipur	U23952RJ2026PTC120700	FalconEbiz
+SK	Sikkim	RoC Kolkata	U63030SK2016PTC013231	ZaubaCorp
+TG	Telangana	RoC Hyderabad (legacy code)	U74900TG2014PTC093984	ZaubaCorp
+TN	Tamil Nadu	RoC Chennai	L85110TN1979PLC008035	ZaubaCorp
+TR	Tripura	RoC Guwahati / Tripura	U74999TR2016SGC013499	ZaubaCorp
+TS	Telangana	RoC Hyderabad	U46630TS2026PTC228010	FalconEbiz
+TZ	Tamil Nadu	RoC Coimbatore	L17111TZ1994PLC004797	ZaubaCorp
+UP	Uttar Pradesh	RoC Kanpur / Uttar Pradesh-I	U74999UP2016SGC085631	ZaubaCorp
+UR	Uttarakhand	RoC Uttarakhand (legacy code)	U24112UR1969PTC003266	ZaubaCorp
+UT	Uttarakhand	RoC Uttarakhand	U46304UT2026PTC020950	FalconEbiz
+UW	Uttar Pradesh	RoC Uttar Pradesh-II / Noida (from 16 Feb 2026)	U62013UW2026PTC262670	FalconEbiz
+WB	West Bengal	RoC Kolkata-I / legacy	L16005WB1910PLC001985	ZaubaCorp
+WR	West Bengal	RoC Kolkata-II (from 16 Feb 2026)	U47912WR2026PTC298415	FalconEbiz
+
+Blog-only / unverified codes intentionally excluded: BH, DH, GU, LA, MI, PO, UK (seen only in third-party blogs or general abbreviation lists — no real CIN found). CG is explicitly rejected with a suggestion to use CT.
+
+2. Files Created (No UI Yet)
+parser.js — zero DOM code; works in both browser (window.IdChecker) and Node (module.exports). Implements all your decisions:
+Accepts all 47 verified state/RoC codes including TZ, PN, DC, ME, MR, UW, WR, and TG/TS, OR/OD, UR/UT.
+Rejects CG at positions 7–8 and suggests CT.
+Accepts AAA1234 with a warning and outputs formatted: "AAA-1234".
+Flags F... foreign IDs (FCRN/FLLPIN) as unsupported.
+Accepts L with PTC or OPC as valid format, with a warning.
+Validates duplicates and sets duplicateOf to the 1-based line number of the first occurrence (matching case, whitespace, and hyphen normalization).
+Uses "Format matches known ... pattern" / "Format does not match known patterns" wording — never "valid under MCA rules".
+tests.js — standalone Node assert test suite including L17111TZ1994PLC004797, all 5 Feb 2026 RoC codes, PN, CG, AAA1234, L+PTC/OPC, foreign IDs, duplicates, wording checks, and a 1,000-line batch parse.
+3. Test Output (node tests.js)
+text
+PASS  accepts real TZ (Coimbatore) CIN L17111TZ1994PLC004797
+PASS  accepts real CINs for Reliance and FileSure
+PASS  accepts real CINs for PN and all 5 Feb 2026 RoC codes (DC, ME, MR, UW, WR)
+PASS  accepts all 47 verified state/RoC codes including legacy pairs
+PASS  rejects CG and suggests CT
+PASS  accepts all 12 company type codes
+PASS  warns on L with PTC or OPC but keeps format valid
+PASS  accepts standard LLPIN AAA-1234 with Not applicable fields
+PASS  accepts AAA1234 with a warning and formats as AAA-1234
+PASS  rejects malformed LLPINs with exact character positions
+PASS  flags F... foreign entity IDs as unsupported
+PASS  reports all invalid CIN segments at once with exact positions
+PASS  enforces incorporation year boundaries (1850 to currentYear)
+PASS  reports length mismatch cleanly
+PASS  tracks duplicates across case, whitespace, and missing hyphen
+PASS  uses pattern-matching wording rather than claiming valid under MCA rules
+INFO  Parsed 1,000 lines in 7 ms
+PASS  handles 1,000 lines quickly
+17 tests passed.
+
+Ready whenever you want me to review anything here or move on to index.html, styles.css, app.js, and README.md.
+
+Before the UI:
+1. Add tests for: O instead of 0 inside a CIN, a random 50-character string,
+   an empty paste, tabs and blank lines, year 0000 and next year. Show input,
+   expected and actual result for each. The O/0 error should suggest the
+   likely fix.
+2. Replace the redirect links with direct page URLs for the README. If you
+   can't get one, mark that code "link not confirmed". Don't guess URLs.
+
+I’ve updated parser.js with the O → 0 fix suggestion and added all requested tests to tests.js (all 22 tests passed). Resolving the 47 redirect URLs in the background now; I’ll update README.md and report back with the full test details and direct links once that finishes.
+
+Done — still no UI files yet.
+
+1. Changes in parser.js & tests.js
+Updated parser.js to detect letter O in digit-only fields (CIN industry, year, serial, and LLPIN number) and suggest replacing O with 0. Legitimate letter codes containing O (OR, OD, OPC, GOI) are unaffected.
+Added the requested tests in tests.js and ran node tests.js (22 tests passed, 1,000 lines parsed in 13 ms).
+2. Input, Expected & Actual Results
+Test Case	Input	Expected	Actual
+O instead of 0 inside a CIN (plus OR/OPC/OD/GOI & LLPIN check)	L1711OMH2O23PLCO19786	Invalid; 3 errors suggesting "17110", "2023", and "019786"	valid: false, 3 errors:
+• positions 2–6 (industry): Expected a 5-digit industry (NIC) code at positions 2–6, got "1711O". Did you mean "17110" (digit "0" instead of letter "O")?
+• positions 9–12 (year): Expected a 4-digit year of incorporation at positions 9–12, got "2O23". Did you mean "2023" (digit "0" instead of letter "O")?
+• positions 16–21 (serial): Expected a 6-digit registration number at positions 16–21, got "O19786". Did you mean "019786" (digit "0" instead of letter "O")?
+(Also verified U74999OR2012OPC015799 and U46596OD2026GOI056691 stay valid, and AAA-1O34 suggests "1034".)
+Random 50-char string	A1B2C3D4E5F6G7H8I9J0K1L2M3N4O5P6Q7R8S9T0U1V2W3X4Y5	Invalid; 1 length error covering positions 1–50, mentioning got 50	valid: false, 1 error:
+• positions 1–50 (length): Expected 21 characters for a CIN (or 8 for an LLPIN like AAA-1234), got 50.
+Empty paste	""	0 results; all summary counts 0	resultsLength: 0, summary: { total: 0, valid: 0, invalid: 0, warnings: 0, duplicates: 0, companies: 0, llps: 0 }
+Tabs & blank lines	"\r\n\t   \t\r\n\tL17111TZ1994PLC004797\t\r\n   \r\n\t\tAAA-1234   \r\n\t"	2 valid results at line numbers 3 and 5, tabs trimmed	summary: { total: 2, valid: 2, invalid: 0, warnings: 0, duplicates: 0, companies: 1, llps: 1 }; items: [{ lineNumber: 3, input: "L17111TZ1994PLC004797", valid: true }, { lineNumber: 5, input: "AAA-1234", valid: true }]
+Year 0000	U62013MH0000PTC411571	Invalid; 1 year error at positions 9–12 outside 1850–2026	valid: false, 1 error:
+• start: 8, end: 12, positions 9–12 (year): Incorporation year "0000" at positions 9–12 is outside the expected range 1850–2026.
+Next year (2027)	U62013MH2027PTC411571	Invalid; 1 year error at positions 9–12 outside 1850–2026	valid: false, 1 error:
+• start: 8, end: 12, positions 9–12 (year): Incorporation year "2027" at positions 9–12 is outside the expected range 1850–2026.
+3. Direct Source Links in README.md
+
+Created README.md with all 47 redirect URLs (plus the FIU-IND PDF manual) resolved via HTTP 302 Location headers — zero redirects left and zero guessed URLs:
+
+30 direct company profile pages (including all 5 Feb 2026 RoC codes: DC, ME, MR, UW, WR, plus PN and TZ)
+2 company websites (GA, MH)
+15 RoC/state/search listing pages — explicitly labeled (listing page) in README.md (AN, AR, CT, DD, DL, HR, MP, MZ, OD, OR, PY, SK, TG, TS, UR)
+1 official PDF manual: https://fiuindia.gov.in/pdfs/quicklinks/User_Manual_Reports_FINGate_Portal.pdf
+
+Let me know if you want to tighten any of those 15 listing links to individual company pages, or if I should go ahead and build the UI (index.html, styles.css, app.js).
+
+Finish the CIN/LLPIN checker.
+STEP 1: Parser checks (only parser.js and tests.js)
+Add tests for O typed as 0 in a CIN (suggest the fix), a random 50-character
+string, empty paste, tabs and blank lines, year 0000 and next year. Show
+input, expected and actual results. After this, don't change parser.js
+without telling me.
+
+STEP 2: UI (index.html, styles.css, app.js)
+For CAs and lawyers. Trustworthy, not a dark neon AI template.
+- Colours: background #F8F7F4, white cards, borders #E5E3DC, text #141918,
+  accent #4A2E5C, valid #1B5E43, invalid #9E2A2B
+- Fonts: Newsreader headings, Plus Jakarta Sans text, JetBrains Mono codes
+- Compact header with a faint dot grid, no stock photos
+- Sample CIN strip with tappable segments that explain each part
+- "Try sample batch" button: valid CINs, LLPINs and broken ones
+- Helpful empty state
+- Summary counts, All/Valid/Invalid tabs, expandable rows with segment
+  breakdown and the broken part highlighted
+- Export CSV and Copy, saying whether they include all or filtered rows.
+  Escape CSV properly, block formula injection, show "Copied"
+- Subtle animations; respect prefers-reduced-motion
+- Keyboard and tap friendly; never rely on colour alone
+- Phone: stacked cards, no sideways scrolling at 360px, even with long garbage
+- 1,000 lines: load in batches, don't animate every row
+- Use textContent for pasted input, never innerHTML
+- Say clearly that a matching format doesn't prove the company exists
+
+STEP 3: README with how to run tests, format sources, and what is unverified.
+
+Then test in the browser at 360px and laptop width, show screenshots, and
+list anything broken or untested.
+
+I’ve built index.html, styles.css, and app.js (without modifying parser.js), updated README.md, and confirmed all 22 tests pass with zero innerHTML usage. The browser verifier is now testing the live page at laptop (1280×800) and phone (360×780) widths and capturing screenshots.
+
+I found and fixed two visual bugs from the browser check: added [hidden] { display: none !important; } to prevent the reload flash, widened the desktop LINE/YEAR/Details table columns (and bumped the table breakpoint to 1100px) to prevent mid-word wrapping, and tightened mobile tab padding so all three tabs fit on one row at 360px. Re-verifying both viewports in the browser now.
+
+All three steps are complete. parser.js was not modified during Steps 2 or 3.
+
+Files in the Project
+parser.js — pure CIN/LLPIN format checker (zero DOM code, unchanged since Step 1).
+tests.js — standalone Node assert test suite (22 tests).
+index.html — semantic shell, compact dot-grid header, tappable sample CIN anatomy strip (L17110MH1973PLC019786), empty state, summary cards, filter tabs, export/copy toolbar, and results table/cards.
+styles.css — editorial light palette (#F8F7F4, #FFFFFF, #E5E3DC, #141918, #4A2E5C, #1B5E43, #9E2A2B), Newsreader + Plus Jakarta Sans + JetBrains Mono, non-colour cues (icons, borders, wavy/dashed underlines), stacked cards at 360px, table from 1100px, subtle animations with prefers-reduced-motion support.
+app.js — textContent-only DOM builder (zero innerHTML), batched rendering (100 rows at a time), keyboard-accessible tabs and expandable segment breakdowns, CSV escaping with formula-injection protection (' prefix on values starting with =, +, -, @, \t, \r, even after leading whitespace), and Copy with "✓ Copied" feedback.
+README.md — test command, deployment instructions, format rules, all 47 verified state/RoC code links (plus FIU-IND PDF), and unverified items.
+Step 1 Verification (node tests.js + static check)
+
+Re-ran without touching parser.js: 22 tests passed, 1,000 lines parsed in 9 ms. Static check (Select-String) confirmed innerHTML / outerHTML / insertAdjacentHTML / document.write appear only in comments inside app.js.
+
+Case	Input	Expected	Actual
+O instead of 0 in CIN	L1711OMH2O23PLCO19786	Invalid; 3 errors suggesting "17110", "2023", "019786"	valid: false; industry (2–6) suggests "17110", year (9–12) suggests "2023", serial (16–21) suggests "019786" (also confirmed OR/OPC/OD/GOI stay valid and AAA-1O34 suggests "1034")
+Random 50-char string	A1B2C3D4E5F6G7H8I9J0K1L2M3N4O5P6Q7R8S9T0U1V2W3X4Y5	Invalid; 1 length error covering positions 1–50, mentioning got 50	valid: false, length error at positions 1–50: Expected 21 characters for a CIN (or 8 for an LLPIN like AAA-1234), got 50.
+Empty paste	""	0 results; all summary counts 0	resultsLength: 0, { total: 0, valid: 0, invalid: 0, warnings: 0, duplicates: 0, companies: 0, llps: 0 }
+Tabs & blank lines	"\r\n\t   \t\r\n\tL17111TZ1994PLC004797\t\r\n   \r\n\t\tAAA-1234   \r\n\t"	2 valid results at line numbers 3 and 5, tabs trimmed	total: 2, valid: 2, companies: 1, llps: 1; lines 3 (L17111TZ1994PLC004797) and 5 (AAA-1234)
+Year 0000	U62013MH0000PTC411571	Invalid; 1 year error at positions 9–12 outside 1850–2026	valid: false, start: 8, end: 12, Incorporation year "0000" at positions 9–12 is outside the expected range 1850–2026.
+Next year (2027)	U62013MH2027PTC411571	Invalid; 1 year error at positions 9–12 outside 1850–2026	valid: false, start: 8, end: 12, Incorporation year "2027" at positions 9–12 is outside the expected range 1850–2026.
+Browser Testing & Fixes (Laptop 1280×800 & Phone 360×780)
+
+Served locally over http://127.0.0.1:4173 (server stopped cleanly afterward) and checked at both widths:
+
+Bugs found & fixed during testing:
+
+Reload flash where .results-section { display: flex } overrode the HTML hidden attribute — fixed with [hidden] { display: none !important; } (verified zero flash at DOMContentLoaded and load).
+Desktop column wrapping on #1001–#1003, Details, and Not applicable — widened LINE (68px), YEAR (96px), Details/Hide (108px), bumped --max-width to 1240px, raised table breakpoint to 1100px, and removed mid-word wrapping on non-ID columns.
+Mobile filter tabs wrapped onto two rows at 360px — tightened mobile tab padding so All 22, ✓ Valid 16, and ✕ Invalid 6 fit on one row (y = 707.41px).
+
+Functional checks passed:
+
+0 console errors; all 4 local assets returned 200 OK.
+Tappable anatomy strip updates explanations for State / RoC and Company Type.
+Sample batch summary: 22 checked (14 companies · 2 LLPs), 16 match (2 with warnings), 6 do not match (1 duplicate).
+Expanded row #17 (U71200CG2026PTC021728) highlights CG with a wavy oxblood underline + bottom border and suggests CT; row #18 (L1711OMH2O23PLCO19786) flags all 3 O → 0 segments.
+Copy button changed to ✓ Copied ("Copied 22 rows to clipboard.").
+Invalid tab updates labels to Copy (Invalid 6) / Export CSV (Invalid 6) with helper text stating filtered rows are included.
+1,003-row batch (1,000 valid CINs + <img src=x onerror="window.__xss=1"> + =CMD|' /C calc'!A0 + 120-char unspaced string): showed Showing 100 of 1,003 rows → Showing 200 of 1,003 rows; <img... rendered as plain text (0 <img> nodes inside #results-body); long garbage wrapped cleanly at 360px (body width 344.67px, table width 311.33px — no sideways overflow).
+Format-only disclaimer appears in the header, results toolbar, and footer (never claims "valid under MCA rules").
+
+Verified Screenshots:
+
+Laptop (1280×800, after fixes — summary, Invalid 6 tab, export labels, expanded #17): final_step_36.png
+Phone (360×780, captured before the mobile tab-row tightening fix — stacked cards, summary, copy/export scope): final_step_23.png
+
+(You can open index.html directly in a browser — no server or build step needed.)
+
+Broken or Untested
+Nothing currently known broken after the three CSS fixes above.
+Untested in the browser verifier:
+Downloaded .csv file contents on disk (button labels and scope text were checked, not opening the downloaded file in Excel/Sheets to confirm formula-injection quoting directly).
+prefers-reduced-motion media query emulation (unsupported by the embedded webview).
+Direct JS evaluate checks for document.documentElement.scrollWidth, window.innerWidth, and window.__xss (disabled in the embedded webview; width was measured via element bounding boxes and XSS via <img> element count + escaped text inspection).
+Non-error console.warn output (only console errors are surfaced by the browser HUD).
+Screenshot after the mobile tab-tightening tweak wasn't persisted separately (only the final 1280×800 screenshot was retained by the host; the single-row tab coordinates were confirmed via bounding-box measurement).
+Cross-origin Google Fonts network responses weren't itemized in the same-origin request log, though Newsreader and JetBrains Mono rendered visually.
+Make the page feel alive (don't change parser.js):
+1. Hero sample strip: L17110MH1973PLC019786 split into hoverable and tappable
+   segments. The selected one lifts and highlights, and its meaning appears
+   below.
+2. Results fade and slide in one after another. Stagger only the first 10, so
+   long lists aren't slow.
+3. Clicking a result row smoothly expands a segment-by-segment breakdown, with
+   broken parts in brick red and labelled.
+4. A sliding indicator moves between the All / Valid / Invalid tabs, and the
+   summary numbers count up.
+
+Keep animations quick (150-300ms), keep them smooth on phones, respect
+prefers-reduced-motion, and make everything work by keyboard too.
+
+I’ve added all four micro-interactions in index.html, styles.css, and app.js without touching parser.js:
+
+Hover/tap/focus lift and crossfade on the sample CIN strip segments
+First-10-only staggered row entrance (180ms duration, 12ms step)
+Full-row click-to-expand with smooth grid-template-rows collapse/expand (240ms) and brick-red labelled invalid segments
+Sliding #tab-indicator (220ms) and 280ms ease-out summary count-up (all respecting prefers-reduced-motion and keyboard navigation)
+
+All 22 tests pass (parser.js untouched, zero innerHTML). Checking the live interactions at 1280×800 and 360×780 in the browser now.
+
+All four interactions are live — parser.js was not modified, all 22 tests still pass (1,000 lines parsed in 2 ms), and there is still zero innerHTML usage.
+
+What Changed
+
+Updated index.html, styles.css, and app.js:
+
+Interactive sample CIN strip (L17110MH1973PLC019786)
+Placed the 6 segments in a subtle recessed tray and added hover (mouse only via pointerenter), tap/click, and keyboard focus activation.
+Selected segment lifts (translateY(-3px) with soft plum shadow) and the explanation panel crossfades smoothly (200ms ease-out).
+Staggered first-10 row entrance
+Only rows 1–10 receive .is-entering (180ms duration, 12ms step — finishes in ~288ms total, using GPU-composited opacity + translateY(8px) with animation-fill-mode: backwards).
+Rows 11+ and later "Show 100 more" batches render with zero entrance animation so 1,000-line pastes stay fast.
+Full-row click with smooth expand/collapse
+Clicking anywhere on a result row toggles its breakdown (ignored while selecting text to copy or clicking buttons/links); keyboard Enter/Space on Details/Hide still works with aria-expanded/aria-controls.
+Uses CSS Grid grid-template-rows: 0fr → 1fr (240ms) + opacity (180ms) for smooth expand and collapse in both stacked mobile cards and desktop table rows, handling rapid double-clicks cleanly.
+Broken segments are highlighted in brick red (#9E2A2B) with explicit ✕ Invalid labels and exact findings.
+Sliding tab indicator & summary count-up
+Added #tab-indicator inside .tabs sliding cleanly (220ms ease-out) across All / Valid / Invalid on click, ArrowLeft/ArrowRight, and resize.
+Summary numbers (Total checked, Matches format, Does not match) count up via requestAnimationFrame with an ease-out cubic curve (280ms).
+Every animation respects prefers-reduced-motion: reduce in both CSS and JS.
+Verification Summary (1280×800 & 360×780)
+Hero sample strip: mouse hover on State / RoC (MH) lifted it by 3.0px (y: 388.58px → 385.58px) and updated the explanation; keyboard Tab focus onto Company Type (PLC) also lifted, highlighted, and updated the explanation.
+First-10 stagger: sample batch (22 rows) had .is-entering on exactly 10 rows (1–10); a 1,005-row batch expanded to 200 rows still had only 10 .is-entering rows. Summary numbers settled at 22 / 16 / 6.
+Smooth row expand/collapse: clicking directly on row #17 (U71200CG2026PTC021728) expanded .detail-collapse.is-open with brick-red labelled ✕ Invalid CG; clicking again collapsed and removed it from the DOM; pressing Enter on Details re-opened it.
+Sliding indicator & keyboard tabs: #tab-indicator aligned accurately on Invalid 6 (delta x = -0.24px, width = -0.04px), Valid 16 (delta x = -0.19px, width = -0.26px), and All 22 at 360px (delta x = 0px, width = -0.25px); ArrowLeft/ArrowRight moved selection cleanly.
+Mobile (360×780): all 3 tabs fit on one row with zero horizontal overflow (body width 344.67px), tapping the sample strip updated the explanation, and tapping row #17 expanded it.
+Console errors: 0. Preview server stopped cleanly afterward.
+Verified screenshot (1280×800): final_step_70.png
+
+Untested in the embedded browser tool: prefers-reduced-motion media emulation (emulateMedia unsupported) and direct JS computed-color query (evaluate disabled; brick-red styling and ✕ Invalid label were verified visually). Also note that Try sample batch smooth-scrolls to the results section, so clicking a tab mid-scroll can hit a moving target.
+
+on my desktop i am unable to see any animation which i asked you to add
+
+I found several real reasons desktop animations could look invisible or not fire at all:
+
+transform on display: table-row (<tr>) is ignored by browsers on desktop (>=1100px) — moved the entrance animation onto .result-row.is-entering > td.
+The 12ms stagger was shorter than one 60Hz frame (16.7ms) — bumped to 28ms step (240ms duration).
+Inserting a fresh <tr> and triggering its transition on the same tick can skip frame 0 — switched the expand animation to double requestAnimationFrame (280ms).
+Raised the anatomy segment lift to -4px, thickened #tab-indicator to 3px, and changed the sample-batch scroll to block: "nearest".
+
+Verifying the updated desktop behavior in the browser now.
+
+I found two separate reasons desktop animations could look completely missing and fixed the code-side ones (without touching parser.js):
+
+1. Check this Windows setting first (most common cause of zero motion)
+
+Because the page respects prefers-reduced-motion: reduce, Windows turning off animations will disable every animation and transition in both styles.css and app.js:
+
+Open Windows Settings → Accessibility → Visual effects and make sure Animation effects is turned On.
+Reload index.html with a hard refresh (Ctrl+Shift+R) so you aren’t seeing a cached copy.
+To confirm in your browser’s DevTools Console, run:
+js
+matchMedia("(prefers-reduced-motion: reduce)").matches
+If that returns true, your OS/browser is asking the page to suppress all animations.
+2. Real desktop animation bugs I fixed in styles.css & app.js
+Desktop row slide wasn’t firing on <tr>: browsers often ignore transform on display: table-row (>=1100px). Moved the entrance animation to .result-row.is-entering > td so desktop rows both fade and slide in (12px, 240ms).
+Stagger step was shorter than one frame: bumped from 12ms to 28ms (0–252ms delay across rows 1–10) so the cascade is visibly sequential at 60Hz while keeping each row’s animation inside 150–300ms.
+Freshly inserted <tr> could skip the opening transition frame: switched row expansion in app.js to double requestAnimationFrame (280ms height + 200ms fade) so 0fr → 1fr always animates cleanly.
+Made motion slightly crisper & avoided scrolling past it: raised the anatomy segment lift to -4px, thickened #tab-indicator to 3px (250ms), set summary count-up to 300ms, and changed Try sample batch scrolling to block: "nearest" so you don’t scroll past the summary while it counts up.
+Verified
+node tests.js: 22 passed (1,000 lines in 8 ms); node --check app.js clean; parser.js untouched.
+Desktop (1280×800) re-check: hovering MH lifted -3.97px (Tab-focusing PLC lifted -3.94px), 10 rows received .is-entering, #tab-indicator measured 3px aligned under Invalid 6, row #17 expanded and collapsed cleanly on direct click, 0 console errors.
+Screenshot: final_step_87.png (local preview server stopped afterward).
+
+If matchMedia("(prefers-reduced-motion: reduce)").matches is false and you still don’t see any motion after Ctrl+Shift+R, let me know which browser you’re using (and whether you opened index.html directly or via a local URL) and I’ll check it right away.
+
+he page works, but the animations are way too subtle right now—it still feels static and basic. I want to keep the exact same classy warm-paper, plum, and serif aesthetic (no neon or dark-mode clichés), and don't touch the CIN/LLPIN parsing logic file.
+
+Add these 5 noticeable, smooth, tactile motion effects using clean CSS transitions/keyframes and a few lines of JS (respect prefers-reduced-motion):
+
+Cursor spotlight + tactile hover: Add a soft, subtle plum radial highlight (rgba(74, 46, 92, 0.06)) that smoothly tracks the mouse inside the Anatomy card and the main input/results cards. Give primary buttons a crisp lift and shadow shift on hover, and a slight press-down feel on click.
+
+Auto-cycling Anatomy strip: On page load, have the L | 17110 | MH | 1973 | PLC | 019786 segment strip automatically glide from one segment to the next every 3 seconds with a smooth sliding active highlight/border (and pause automatically as soon as the user hovers or clicks any segment).
+
+Verification sweep + staggered spring reveal: When the user checks a batch (or clicks "Try sample batch"), sweep a razor-thin 2px plum progress line across the top of the results card, animate the summary count numbers counting up (0 → total), and slide each result row in with a crisp spring-like bounce (cubic-bezier(0.22, 1, 0.36, 1)) and a subtle one-time shimmer sweep across the row.
+
+Smooth accordion + error micro-interactions: Make the expandable row breakdown open and close smoothly (height + opacity transition, not a sudden snap). If the user clicks Check on an empty textarea, give the input box a quick horizontal shake and highlight its border. For invalid rows, add a subtle pulsing terracotta dot next to the error badge.
+
+Compact above-the-fold layout: While you're updating the CSS, slightly tighten the vertical padding of the header and Anatomy card so the "Paste CINs or LLPINs" input box and buttons are clearly visible on a laptop screen without scrolling.
+
+After updating, make sure everything still runs smoothly on mobile with zero horizontal overflow.
+
+I’ve implemented all five effects and tightened the above-the-fold layout in index.html, styles.css, and app.js (parser.js untouched, zero innerHTML, all 22 tests pass):
+
+Cursor spotlight + tactile buttons: 420px soft plum radial glow (rgba(74, 46, 92, 0.06)) tracking the mouse inside the Anatomy, Input, and Results cards, plus hover lift and press-down feedback on buttons.
+Auto-cycling Anatomy strip: smooth sliding #seg-indicator glides through the 6 segments every 3s (pauses on hover/click/focus; aria-live only activates after interaction so screen readers aren't spammed).
+Verification sweep + spring/shimmer reveal: 2px plum sweep across the top of the results card, 550ms tabular-nums count-up, 420ms spring entrance (45ms stagger) on the first 10 rows with a one-time plum shimmer beam gliding left to right.
+Smooth accordion + error micro-interactions: 320ms height/opacity/slide accordion, empty-submit horizontal shake + terracotta border + alert message, and a subtle pulsing 6px terracotta dot on invalid badges.
+Compact above-the-fold layout: tightened header, Anatomy strip, and textarea defaults so the input box and action buttons fit cleanly on a 1280×720 laptop screen.
+
+Verifying everything live at 1280×720 and 360×780 in the browser now.
+
+All five effects and the tighter above-the-fold layout are in place in index.html, styles.css, and app.js. parser.js was not touched, all 22 tests still pass (1,000 lines in 3 ms), and there is still zero innerHTML.
+
+What Was Added
+Cursor spotlight + tactile button hover:
+Soft plum radial glow (rgba(74, 46, 92, 0.06), 420px) tracks the mouse via requestAnimationFrame inside the Anatomy, Input, and Results cards (.spotlight-card).
+Primary buttons lift (translateY(-2px)) with a richer plum shadow on hover and press down (translateY(1px) scale(0.98)) on click; secondary buttons also get a subtle lift.
+Auto-cycling Anatomy strip + sliding highlight:
+Added a sliding plum border/highlight (#seg-indicator) that glides smoothly (420ms cubic-bezier(0.22, 1, 0.36, 1)) around the lifted active segment every 3s on page load, and re-aligns after font load and resize.
+Pauses automatically as soon as the user hovers (mouse), clicks, or focuses any segment (aria-live="polite" only activates after interaction so screen readers stay quiet during auto-cycling).
+Verification sweep + staggered spring & shimmer reveal:
+Sweeps a 2px plum progress bar (#sweep-bar) across the top of .results-card (700ms) on every check / sample batch.
+Summary numbers count up smoothly (550ms ease-out cubic, tabular-nums to avoid width jitter).
+First 10 rows slide in with a 420ms spring entrance (45ms stagger, animating > td so desktop table-row transforms work) plus a single unbroken translucent plum shimmer beam sweeping left to right across each entering row (680ms).
+Smooth accordion + error micro-interactions:
+Accordion opens and closes smoothly via grid-template-rows: 0fr ↔ 1fr (320ms) + opacity (240ms) + subtle inner slide (-6px → 0) using double requestAnimationFrame.
+Clicking Check formats on an empty textarea shakes #id-input (360ms), highlights its border/ring in terracotta (#9E2A2B), focuses it, and shows "✕ Please paste at least one CIN or LLPIN before checking." (clears automatically on input or sample batch).
+Added a subtle pulsing 6px terracotta dot (.error-dot, 2.2s loop) next to ✕ Invalid inside invalid status badges.
+Compact above-the-fold layout:
+Tightened vertical padding in the header, Anatomy card, and textarea (rows="4") so the full input box and all action buttons sit clearly above 720px on a laptop screen without scrolling.
+
+All effects respect prefers-reduced-motion: reduce (no spotlight, sweep, shake, pulse, auto-cycle, lift, count-up, or stagger).
+
+Verification (1280×720, 1280×800, and 360×780)
+Above the fold (1280×720): textarea bottom at 604.96px; Check formats, Try sample batch, and Clear bottoms at 682.20px — all clearly visible without scrolling.
+Auto-cycle & pause: #seg-indicator advanced from Pos. 1 L to Pos. 2–6 17110 automatically (aligned within 0.41px), then stayed paused on MH after clicking (3.6s wait).
+Empty shake & spotlight: empty submit applied is-error is-shaking and revealed the alert message; mouse movement lit .spotlight-card.is-lit; hovering Check formats lifted it -2.0px.
+Sweep, stagger, error dots & accordion: #sweep-bar (2px) swept with .is-sweeping; 10 rows received .is-entering; summary settled at 22 / 16 / 6; all 6 invalid badges rendered 6px .error-dot; direct click on row #17 smoothly expanded and collapsed it.
+Mobile (360×780): zero horizontal overflow in both empty and results views (html/body widths 344.67px), #seg-indicator aligned cleanly on the 2-column grid (within 0.41px), all 3 filter tabs fit on one row (y = 368.16px), and row #17 expanded cleanly.
+Console / network: 0 console errors, 0 failed requests. Preview server stopped afterward.
+Verified screenshot (1280×720 initial view): final_step_103.png
+
+Hard-refresh (Ctrl+Shift+R) your open tab to load the updated files — and if motion still looks turned off on your PC, double-check Windows Settings → Accessibility → Visual effects → Animation effects → On.
+
+Final Step 103
+Artifact updated by agent
